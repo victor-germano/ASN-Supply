@@ -4,6 +4,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "env": ["INTERNAL_API_KEY", "SENTRY_AUTH_TOKEN", "SENTRY_ORG", "SENTRY_PROJECT"],
       "inputs": ["src/**", "*.config.*", "package.json"],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },

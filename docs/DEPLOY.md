@@ -184,3 +184,21 @@ spam.
 | `TWILIO_ACCOUNT_SID`/`AUTH_TOKEN`/`FROM` | senha por SMS e lembrete "sentimos sua falta"                   |
 | `ASN_ANTHROPIC_API_KEY`                  | Provador passa a pedir foto e analisá-la                        |
 | `GOOGLE_OAUTH_CLIENT_ID`/`SECRET`        | login com Google (+ `NEXT_PUBLIC_GOOGLE_OAUTH_ENABLED` no site) |
+
+## Hospedagem atual: Vercel (desde 18/12/2026)
+
+O site e a API rodam na Vercel, nos projetos `asn-supply-web` e
+`asn-supply-api`; o DNS fica na Hostinger (`@` → A `216.198.79.1`). O push
+**não** publica sozinho. Para publicar, na raiz do repositório:
+
+```bash
+npx vercel link --project asn-supply-api && npx vercel deploy --prod
+npx vercel link --project asn-supply-web && npx vercel deploy --prod
+```
+
+- `.vercelignore` impede o envio dos `.env` e de `deploy/api.env.yaml`.
+- A API está em `https://asn-supply-api.vercel.app/v1`.
+- O PIX está desligado (`NEXT_PUBLIC_PIX_ENABLED=false` e sem `PIX_*` na API).
+- Lembretes por SMS desligados: não há processo ligado o tempo todo.
+- O plano gratuito (Hobby) não permite uso comercial.
+- Índice do Algolia vazio ou app novo: `apps/api/scripts/reindex-algolia.ts`.

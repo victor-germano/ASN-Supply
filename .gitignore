@@ -44,3 +44,6 @@ Thumbs.db
 # (adapter antigo descartado na Fase 7 da migração) — pasta local morta,
 # mantida ignorada por precaução.
 apps/api/uploads/
+
+# Segredos da publicacao
+deploy/api.env.yaml

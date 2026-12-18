@@ -1,0 +1,12 @@
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/.env
+**/.env.*
+deploy
+docs
+**/*.log
+apps/api/uploads
+apps/web/test-results
+apps/web/playwright-report

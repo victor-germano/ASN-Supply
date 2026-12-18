@@ -18,7 +18,9 @@ export class AppThrottlerGuard extends ThrottlerGuard {
 
   protected override async getTracker(req: Record<string, unknown>): Promise<string> {
     const identity = this.identityOf(req as unknown as Request);
-    return identity.skip ? 'internal' : identity.tracker;
+    // `in` e não `identity.skip`: o build da Vercel checa os tipos sem o modo
+    // estrito, onde o booleano não separa as duas formas.
+    return 'tracker' in identity ? identity.tracker : 'internal';
   }
 
   private identityOf(req: Request) {

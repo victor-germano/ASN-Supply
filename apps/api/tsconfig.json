@@ -1,6 +1,11 @@
 {
   "extends": "@asn/config/typescript/nestjs",
   "compilerOptions": {
+    "strict": true,
+    "strictNullChecks": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "lib": ["ES2022", "DOM"],
     "baseUrl": "./",
     "outDir": "./dist",
     "paths": {
