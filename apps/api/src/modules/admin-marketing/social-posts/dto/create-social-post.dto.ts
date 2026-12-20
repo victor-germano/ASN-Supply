@@ -1,8 +1,10 @@
 import { IsBoolean, IsInt, IsOptional, IsString, MaxLength, Min, MinLength } from 'class-validator';
+import { IsStoreImageUrl } from '../../../../common/validators/store-image-url';
 
 export class CreateSocialPostDto {
   @IsString()
   @MaxLength(2000)
+  @IsStoreImageUrl()
   imageUrl!: string;
 
   @IsString()

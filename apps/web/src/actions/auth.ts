@@ -25,6 +25,8 @@ import {
 } from '@/lib/authCookies';
 
 export type AuthActionResult = { success: true } | { success: false; message: string };
+export type LoginActionResult =
+  { success: true; isAdmin: boolean } | { success: false; message: string };
 
 /**
  * Mensagem de erro própria pra exibir ao cliente. O 429 vem da API com o
@@ -74,11 +76,11 @@ export async function registerAction(input: RegisterInput): Promise<AuthActionRe
   }
 }
 
-export async function loginAction(input: LoginInput): Promise<AuthActionResult> {
+export async function loginAction(input: LoginInput): Promise<LoginActionResult> {
   try {
     const result = await login(input);
     await setSessionCookies(result.accessToken, result.refreshToken);
-    return { success: true };
+    return { success: true, isAdmin: result.user.role === 'ADMIN' };
   } catch (error) {
     return {
       success: false,

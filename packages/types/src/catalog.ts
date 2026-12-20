@@ -168,6 +168,8 @@ export interface AdminProductListItem {
   categoryName: string;
   priceInCents: number;
   isPublished: boolean;
+  isNewArrival: boolean;
+  isBestSeller: boolean;
   primaryImageUrl: string | null;
   totalStock: number;
 }
@@ -206,6 +208,8 @@ export interface AdminProductDetail {
   categoryId: string;
   collectionId: string | null;
   isPublished: boolean;
+  isNewArrival: boolean;
+  isBestSeller: boolean;
   images: AdminProductImage[];
   variants: AdminProductVariant[];
 }

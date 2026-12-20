@@ -1,4 +1,5 @@
 import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsStoreImageUrl } from '../../../../common/validators/store-image-url';
 
 export class CreateCategoryDto {
   @IsString()
@@ -17,6 +18,7 @@ export class CreateCategoryDto {
   @IsOptional()
   @IsString()
   @MaxLength(2000)
+  @IsStoreImageUrl()
   imageUrl?: string;
 
   @IsOptional()

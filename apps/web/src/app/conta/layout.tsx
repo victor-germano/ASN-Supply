@@ -23,6 +23,11 @@ export default async function ContaLayout({ children }: { children: React.ReactN
     <main className="bg-bone-100">
       <Container className="grid grid-cols-1 gap-10 py-section lg:grid-cols-[200px_1fr]">
         <nav aria-label="Minha conta" className="flex flex-col gap-4">
+          {user.role === 'ADMIN' && (
+            <Link href="/admin" className="text-sm font-semibold text-olive-600">
+              Painel administrativo
+            </Link>
+          )}
           <Link href="/conta/pedidos" className="text-sm text-ink hover:text-olive-600">
             Meus pedidos
           </Link>

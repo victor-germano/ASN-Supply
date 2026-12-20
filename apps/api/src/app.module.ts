@@ -26,6 +26,7 @@ import { AdminUsersModule } from './modules/admin-users/admin-users.module';
 import { AdminDashboardModule } from './modules/admin-dashboard/admin-dashboard.module';
 import { ScheduleModule } from '@nestjs/schedule';
 import { RecoveryModule } from './modules/recovery/recovery.module';
+import { AdminStoreModule } from './modules/admin-store/admin-store.module';
 
 @Module({
   imports: [
@@ -65,6 +66,7 @@ import { RecoveryModule } from './modules/recovery/recovery.module';
     UploadsModule,
     AdminUsersModule,
     AdminDashboardModule,
+    AdminStoreModule,
     ScheduleModule.forRoot(),
     RecoveryModule,
   ],

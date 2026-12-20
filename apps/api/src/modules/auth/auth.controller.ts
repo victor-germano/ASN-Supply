@@ -25,6 +25,7 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { ResetPasswordWithCodeDto } from './dto/reset-password-with-code.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import { UpdatePreferencesDto } from './dto/update-preferences.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { GoogleAuthGuard } from './guards/google-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
@@ -89,6 +90,17 @@ export class AuthController {
     @Body() dto: UpdatePreferencesDto,
   ): Promise<AuthenticatedUser> {
     return this.service.updatePreferences(user.id, dto.marketingOptIn);
+  }
+
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  changePassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ChangePasswordDto,
+  ): Promise<AuthResponse> {
+    return this.service.changePassword(user.id, dto.currentPassword, dto.newPassword);
   }
 
   /**

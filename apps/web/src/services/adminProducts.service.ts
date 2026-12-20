@@ -13,6 +13,8 @@ export interface AdminProductFormInput {
   categoryId: string;
   collectionId: string | null;
   isPublished: boolean;
+  isNewArrival: boolean;
+  isBestSeller: boolean;
   images: { url: string; alt: string; width: number; height: number; position: number }[];
   variants: {
     size: string;
@@ -45,7 +47,7 @@ export function createAdminProduct(input: AdminProductFormInput): Promise<AdminP
 
 export function updateAdminProduct(
   id: string,
-  input: AdminProductFormInput,
+  input: Partial<AdminProductFormInput>,
 ): Promise<AdminProductDetail> {
   return authenticatedFetch<AdminProductDetail>(`/admin/products/${id}`, {
     init: { method: 'PATCH', body: JSON.stringify(input) },

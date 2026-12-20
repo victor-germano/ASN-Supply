@@ -6,7 +6,7 @@ import Link from 'next/link';
 import type { AdminProductListItem } from '@asn/types';
 import { Badge, Text, buttonStyles } from '@asn/ui';
 import { formatMoney } from '@/lib/formatMoney';
-import { deleteAdminProductAction } from '@/actions/adminProducts';
+import { deleteAdminProductAction, setProductPublishedAction } from '@/actions/adminProducts';
 
 export function ProductsTable({ products }: { products: AdminProductListItem[] }) {
   const router = useRouter();
@@ -19,6 +19,21 @@ export function ProductsTable({ products }: { products: AdminProductListItem[] }
     setPendingId(product.id);
     try {
       const result = await deleteAdminProductAction(product.id);
+      if (!result.success) {
+        setError(result.message);
+        return;
+      }
+      router.refresh();
+    } finally {
+      setPendingId(null);
+    }
+  }
+
+  async function handleTogglePublished(product: AdminProductListItem) {
+    setError(null);
+    setPendingId(product.id);
+    try {
+      const result = await setProductPublishedAction(product.id, !product.isPublished);
       if (!result.success) {
         setError(result.message);
         return;
@@ -57,7 +72,18 @@ export function ProductsTable({ products }: { products: AdminProductListItem[] }
             {products.map((product) => (
               <tr key={product.id} className="border-b border-ink/5">
                 <td className="py-3 pr-4">
-                  <Link href={`/admin/produtos/${product.id}`} className="hover:text-olive-600">
+                  <Link
+                    href={`/admin/produtos/${product.id}`}
+                    className="flex items-center gap-3 hover:text-olive-600"
+                  >
+                    {product.primaryImageUrl && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={product.primaryImageUrl}
+                        alt=""
+                        className="h-12 w-10 object-cover"
+                      />
+                    )}
                     {product.name}
                   </Link>
                 </td>
@@ -66,7 +92,9 @@ export function ProductsTable({ products }: { products: AdminProductListItem[] }
                 <td className="py-3 pr-4">
                   {formatMoney({ amountInCents: product.priceInCents, currency: 'BRL' })}
                 </td>
-                <td className="py-3 pr-4">{product.totalStock}</td>
+                <td className={`py-3 pr-4 ${product.totalStock <= 3 ? 'text-error' : ''}`}>
+                  {product.totalStock === 0 ? 'Esgotado' : product.totalStock}
+                </td>
                 <td className="py-3 pr-4">
                   <Badge tone={product.isPublished ? 'olive' : 'outline'}>
                     {product.isPublished ? 'Publicado' : 'Rascunho'}
@@ -79,6 +107,20 @@ export function ProductsTable({ products }: { products: AdminProductListItem[] }
                       className={buttonStyles({ size: 'sm', variant: 'secondary' })}
                     >
                       Editar
+                    </Link>
+                    <button
+                      type="button"
+                      disabled={pendingId === product.id}
+                      onClick={() => handleTogglePublished(product)}
+                      className="text-xs text-ink-muted underline underline-offset-4 hover:text-ink disabled:opacity-50"
+                    >
+                      {product.isPublished ? 'Ocultar' : 'Publicar'}
+                    </button>
+                    <Link
+                      href={`/admin/produtos/novo?copiar=${product.id}`}
+                      className="text-xs text-ink-muted underline underline-offset-4 hover:text-ink"
+                    >
+                      Duplicar
                     </Link>
                     <button
                       type="button"

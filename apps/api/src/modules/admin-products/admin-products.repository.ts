@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Timestamp } from 'firebase-admin/firestore';
 import type { AdminProductDetail, AdminProductListItem, PaginatedResult } from '@asn/types';
 import { FirestoreService } from '../firestore/firestore.service';
@@ -133,6 +133,8 @@ export class AdminProductsRepository {
           categoryName: entry.data.category.name,
           priceInCents: entry.data.priceInCents,
           isPublished: entry.data.isPublished,
+          isNewArrival: entry.data.isNewArrival,
+          isBestSeller: entry.data.isBestSeller,
           primaryImageUrl: primaryImage?.url ?? null,
           totalStock,
         };
@@ -177,7 +179,23 @@ export class AdminProductsRepository {
     return { slug: id, name: data.name };
   }
 
+  /** Duas variantes com a mesma cor e tamanho viram o mesmo documento: uma apagaria a outra em silêncio. */
+  private assertUniqueVariants(variants: { colorName: string; size: string }[]): void {
+    const seen = new Set<string>();
+    for (const variant of variants) {
+      const key = variantIdFor(variant.colorName, variant.size);
+      if (seen.has(key)) {
+        throw new BadRequestException({
+          errorCode: 'DUPLICATE_VARIANT',
+          message: `A variante ${variant.colorName} / ${variant.size} aparece mais de uma vez.`,
+        });
+      }
+      seen.add(key);
+    }
+  }
+
   async create(dto: CreateProductDto): Promise<AdminProductDetail> {
+    this.assertUniqueVariants(dto.variants);
     const slug = await this.uniqueSlugFor(dto.name);
 
     const [brand, category, collection] = await Promise.all([
@@ -197,8 +215,8 @@ export class AdminProductsRepository {
       compareAtPriceInCents: dto.compareAtPriceInCents ?? null,
       videoUrl: null,
       has360View: false,
-      isNewArrival: false,
-      isBestSeller: false,
+      isNewArrival: dto.isNewArrival ?? false,
+      isBestSeller: dto.isBestSeller ?? false,
       isPublished: dto.isPublished,
       publishedAt: dto.isPublished ? now : null,
       sizeGuideId: null,
@@ -258,6 +276,7 @@ export class AdminProductsRepository {
    * do payload recebido precisa de `delete` explícito.
    */
   async update(id: string, dto: UpdateProductDto): Promise<AdminProductDetail> {
+    if (dto.variants) this.assertUniqueVariants(dto.variants);
     const currentSnap = await this.products().doc(id).get();
     if (!currentSnap.exists) {
       throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Produto não encontrado.' });
@@ -280,6 +299,11 @@ export class AdminProductsRepository {
 
     if (dto.images) {
       const existingImages = await productRef.collection('images').get();
+      // Foto de "hover"/360° não é editável no formulário: mantém a marcação
+      // de quem continua, senão qualquer edição do produto a apagava.
+      const previousByUrl = new Map(
+        existingImages.docs.map((doc) => [(doc.data() as ImageDoc).url, doc.data() as ImageDoc]),
+      );
       for (const doc of existingImages.docs) batch.delete(doc.ref);
       for (const image of dto.images) {
         batch.set(productRef.collection('images').doc(), {
@@ -288,8 +312,8 @@ export class AdminProductsRepository {
           width: image.width,
           height: image.height,
           position: image.position,
-          isHoverImage: false,
-          is360Frame: false,
+          isHoverImage: previousByUrl.get(image.url)?.isHoverImage ?? false,
+          is360Frame: previousByUrl.get(image.url)?.is360Frame ?? false,
         } satisfies ImageDoc);
       }
     }
@@ -334,6 +358,8 @@ export class AdminProductsRepository {
       category: category ?? current.category,
       collection: collection !== undefined ? collection : current.collection,
       isPublished: dto.isPublished ?? current.isPublished,
+      isNewArrival: dto.isNewArrival ?? current.isNewArrival,
+      isBestSeller: dto.isBestSeller ?? current.isBestSeller,
       publishedAt: !current.isPublished && willBePublished ? Timestamp.now() : current.publishedAt,
       updatedAt: Timestamp.now(),
     };
@@ -354,7 +380,7 @@ export class AdminProductsRepository {
       throw new NotFoundException({ errorCode: 'NOT_FOUND', message: 'Produto não encontrado.' });
     }
 
-    for (const sub of ['images', 'variants', 'lookItems', 'questions']) {
+    for (const sub of ['images', 'variants', 'lookItems', 'questions', 'reviews']) {
       await this.deleteAllDocs(productRef.collection(sub));
     }
     await productRef.delete();
@@ -467,6 +493,20 @@ export class AdminProductsRepository {
       sizes: Array.from(sizes),
       publishedAtMs: doc.publishedAt?.toMillis() ?? Date.now(),
     };
+    const hover = (await this.products().doc(slug).collection('images').get()).docs.find(
+      (image) => (image.data() as ImageDoc).isHoverImage,
+    );
+    if (hover) {
+      const data = hover.data() as ImageDoc;
+      record.hoverImage = {
+        id: hover.id,
+        url: data.url,
+        alt: data.alt,
+        width: data.width,
+        height: data.height,
+        position: data.position,
+      };
+    }
     await this.algolia.saveProduct(record);
   }
 
@@ -491,6 +531,8 @@ export class AdminProductsRepository {
       categoryId: doc.category.slug,
       collectionId: doc.collection?.slug ?? null,
       isPublished: doc.isPublished,
+      isNewArrival: doc.isNewArrival,
+      isBestSeller: doc.isBestSeller,
       images: imagesSnap.docs.map((d) => {
         const data = d.data() as ImageDoc;
         return {

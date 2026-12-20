@@ -8,6 +8,7 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
+import { IsStoreImageUrl } from '../../../../common/validators/store-image-url';
 
 export class CreateBannerDto {
   @IsString()
@@ -34,10 +35,12 @@ export class CreateBannerDto {
   // pode colar um caminho relativo servido por `apps/web/public`.
   @IsString()
   @MaxLength(2000)
+  @IsStoreImageUrl()
   imageUrlDesktop!: string;
 
   @IsString()
   @MaxLength(2000)
+  @IsStoreImageUrl()
   imageUrlMobile!: string;
 
   @IsOptional()

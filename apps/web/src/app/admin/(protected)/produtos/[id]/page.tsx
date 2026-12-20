@@ -3,10 +3,10 @@ import { notFound } from 'next/navigation';
 import { Heading } from '@asn/ui';
 import { getAdminProduct } from '@/services/adminProducts.service';
 import {
-  getBrands,
-  getLaunchedCollections,
-  getTopLevelCategories,
-} from '@/services/catalog.service';
+  getAdminBrands,
+  getAdminCategories,
+  getAdminCollections,
+} from '@/services/adminCatalog.service';
 import { ApiError } from '@/services/apiClient';
 import { ProductForm } from '@/features/admin/components/ProductForm/ProductForm';
 
@@ -27,9 +27,9 @@ export default async function EditarProdutoPage({ params }: { params: Promise<{ 
   }
 
   const [brands, categories, collections] = await Promise.all([
-    getBrands(48),
-    getTopLevelCategories(),
-    getLaunchedCollections(12),
+    getAdminBrands(),
+    getAdminCategories(),
+    getAdminCollections(),
   ]);
 
   return (

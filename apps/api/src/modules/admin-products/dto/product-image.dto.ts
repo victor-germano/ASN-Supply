@@ -1,4 +1,5 @@
 import { IsInt, IsString, Min, MinLength } from 'class-validator';
+import { IsStoreImageUrl } from '../../../common/validators/store-image-url';
 
 export class ProductImageDto {
   // String livre, não `@IsUrl` — o catálogo seed usa caminhos relativos
@@ -6,6 +7,7 @@ export class ProductImageDto {
   // absolutas de CDN. Cabe ao admin colar algo que resolva de verdade.
   @IsString()
   @MinLength(1)
+  @IsStoreImageUrl()
   url!: string;
 
   @IsString()

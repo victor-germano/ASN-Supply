@@ -64,6 +64,16 @@ export class CreateProductDto {
   @IsBoolean()
   isPublished!: boolean;
 
+  /** Aparece em "Lançamentos" na página inicial. */
+  @IsOptional()
+  @IsBoolean()
+  isNewArrival?: boolean;
+
+  /** Aparece em "Mais Vendidos" na página inicial. */
+  @IsOptional()
+  @IsBoolean()
+  isBestSeller?: boolean;
+
   @IsArray()
   @ArrayMinSize(1, { message: 'Cadastre ao menos uma imagem.' })
   @ValidateNested({ each: true })

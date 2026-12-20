@@ -6,6 +6,7 @@ import { Text } from '@asn/ui';
 import { inputClassName, labelClassName } from '@/components/form/formStyles';
 import { uploadAdminImageAction } from '@/actions/uploads';
 import type { UploadedImage } from '@/services/uploads.service';
+import { shrinkImage } from '@/lib/shrinkImage';
 
 interface ImageUploadFieldProps {
   id: string;
@@ -52,12 +53,14 @@ export function ImageUploadField({
     setError(null);
     setIsUploading(true);
     try {
-      const result = await uploadAdminImageAction(file);
+      const result = await uploadAdminImageAction(await shrinkImage(file));
       if (!result.success) {
         setError(result.message);
         return;
       }
       onUploaded({ url: result.url, width: result.width, height: result.height });
+    } catch {
+      setError('Não foi possível enviar esta foto. Tente uma imagem JPG ou PNG menor.');
     } finally {
       setIsUploading(false);
     }

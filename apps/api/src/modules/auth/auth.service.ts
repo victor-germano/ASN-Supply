@@ -290,6 +290,27 @@ export class AuthService {
     return this.applyNewPassword(user, newPassword);
   }
 
+  /** Troca de senha por quem está logado — não depende de e-mail/SMS configurados. */
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<AuthResponse> {
+    const user = await this.usersRepository.findById(userId);
+    const matches = await bcrypt.compare(
+      currentPassword,
+      user?.passwordHash ?? DUMMY_PASSWORD_HASH,
+    );
+    // 400 e não 401: o site trata 401 como sessão expirada e tentaria renová-la.
+    if (!user || !user.passwordHash || !matches) {
+      throw new BadRequestException({
+        errorCode: 'WRONG_PASSWORD',
+        message: 'A senha atual não confere.',
+      });
+    }
+    return this.applyNewPassword(user, newPassword);
+  }
+
   /** Troca a senha (derrubando sessões antigas via `pwv`), avisa por e-mail e abre sessão nova. */
   private async applyNewPassword(user: UserRecord, newPassword: string): Promise<AuthResponse> {
     const passwordHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);

@@ -44,7 +44,9 @@ export default async function AdminProdutosPage({
       {result.totalPages > 1 && (
         <div className="mt-6 flex items-center gap-4 text-sm">
           {page > 1 && (
-            <Link href={`/admin/produtos?page=${page - 1}${params.q ? `&q=${params.q}` : ''}`}>
+            <Link
+              href={`/admin/produtos?page=${page - 1}${params.q ? `&q=${encodeURIComponent(params.q)}` : ''}`}
+            >
               ← Anterior
             </Link>
           )}
@@ -52,7 +54,9 @@ export default async function AdminProdutosPage({
             Página {result.page} de {result.totalPages}
           </span>
           {page < result.totalPages && (
-            <Link href={`/admin/produtos?page=${page + 1}${params.q ? `&q=${params.q}` : ''}`}>
+            <Link
+              href={`/admin/produtos?page=${page + 1}${params.q ? `&q=${encodeURIComponent(params.q)}` : ''}`}
+            >
               Próxima →
             </Link>
           )}

@@ -47,6 +47,20 @@ export async function updateAdminProductAction(
   }
 }
 
+/** Publica ou tira da loja direto da lista, sem abrir o formulário. */
+export async function setProductPublishedAction(
+  id: string,
+  isPublished: boolean,
+): Promise<DeleteAdminProductActionResult> {
+  try {
+    await updateAdminProduct(id, { isPublished });
+    revalidateStorefront();
+    return { success: true };
+  } catch (error) {
+    return { success: false, message: genericErrorMessage(error) };
+  }
+}
+
 export async function deleteAdminProductAction(
   id: string,
 ): Promise<DeleteAdminProductActionResult> {

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import type { AdminProductDetail, Brand, Category, Collection, ProductGender } from '@asn/types';
 import { Button, Heading, Text } from '@asn/ui';
 import { inputClassName, labelClassName } from '@/components/form/formStyles';
@@ -26,13 +26,15 @@ interface ProductFormValues {
   categoryId: string;
   collectionId: string;
   isPublished: boolean;
+  isNewArrival: boolean;
+  isBestSeller: boolean;
   images: { url: string; alt: string; width: number; height: number; position: number }[];
   variants: {
     size: string;
     colorName: string;
     colorHex: string;
     stockQuantity: number;
-    priceOverrideInCents: number | null;
+    priceOverrideInReais: number | null;
   }[];
 }
 
@@ -56,7 +58,9 @@ function toFormValues(product?: AdminProductDetail): ProductFormValues {
       brandId: '',
       categoryId: '',
       collectionId: '',
-      isPublished: false,
+      isPublished: true,
+      isNewArrival: true,
+      isBestSeller: false,
       images: [{ url: '', alt: '', width: 1200, height: 1500, position: 0 }],
       variants: [
         {
@@ -64,7 +68,7 @@ function toFormValues(product?: AdminProductDetail): ProductFormValues {
           colorName: '',
           colorHex: '#16160F',
           stockQuantity: 0,
-          priceOverrideInCents: null,
+          priceOverrideInReais: null,
         },
       ],
     };
@@ -82,6 +86,8 @@ function toFormValues(product?: AdminProductDetail): ProductFormValues {
     categoryId: product.categoryId,
     collectionId: product.collectionId ?? '',
     isPublished: product.isPublished,
+    isNewArrival: product.isNewArrival,
+    isBestSeller: product.isBestSeller,
     images: product.images.map(({ url, alt, width, height, position }) => ({
       url,
       alt,
@@ -95,7 +101,8 @@ function toFormValues(product?: AdminProductDetail): ProductFormValues {
         colorName,
         colorHex,
         stockQuantity,
-        priceOverrideInCents,
+        priceOverrideInReais:
+          priceOverrideInCents === null ? null : centsToReais(priceOverrideInCents),
       }),
     ),
   };
@@ -110,14 +117,17 @@ function toFormValues(product?: AdminProductDetail): ProductFormValues {
  */
 export function ProductForm({
   product,
+  copyFrom,
   brands,
   categories,
   collections,
 }: {
   product?: AdminProductDetail;
+  /** "Duplicar": preenche o formulário de um produto novo a partir deste. */
+  copyFrom?: AdminProductDetail;
   brands: Brand[];
-  categories: Category[];
-  collections: Collection[];
+  categories: Pick<Category, 'id' | 'name'>[];
+  collections: Pick<Collection, 'id' | 'name'>[];
 }) {
   const router = useRouter();
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -127,11 +137,38 @@ export function ProductForm({
     control,
     handleSubmit,
     setValue,
+    getValues,
     formState: { errors },
-  } = useForm<ProductFormValues>({ defaultValues: toFormValues(product) });
+  } = useForm<ProductFormValues>({
+    defaultValues: copyFrom
+      ? { ...toFormValues(copyFrom), name: `${copyFrom.name} (cópia)`, isPublished: false }
+      : toFormValues(product),
+  });
 
   const imagesArray = useFieldArray({ control, name: 'images' });
   const variantsArray = useFieldArray({ control, name: 'variants' });
+  const watchedImages = useWatch({ control, name: 'images' });
+
+  /** Cria de uma vez todos os tamanhos de uma cor (ex: 37 ao 44). */
+  function addSizeGrid({ colorName, colorHex, from, to, stock }: SizeGridValues) {
+    const key = (v: { colorName: string; size: string }) =>
+      `${v.colorName.trim().toLowerCase()}|${v.size.trim()}`;
+    // A linha em branco inicial sai; as preenchidas ficam.
+    const current = getValues('variants').filter((v) => v.size.trim() || v.colorName.trim());
+    const existing = new Set(current.map(key));
+    const added = [];
+    for (let size = from; size <= to; size += 1) {
+      const variant = {
+        size: String(size),
+        colorName,
+        colorHex,
+        stockQuantity: stock,
+        priceOverrideInReais: null,
+      };
+      if (!existing.has(key(variant))) added.push(variant);
+    }
+    variantsArray.replace([...current, ...added]);
+  }
 
   async function onSubmit(values: ProductFormValues) {
     setSubmitError(null);
@@ -159,13 +196,22 @@ export function ProductForm({
         categoryId: values.categoryId,
         collectionId: values.collectionId || null,
         isPublished: values.isPublished,
-        images: values.images.map((image, index) => ({ ...image, position: index })),
-        variants: values.variants.map((variant) => ({
+        isNewArrival: values.isNewArrival,
+        isBestSeller: values.isBestSeller,
+        images: values.images.map((image, index) => ({
+          ...image,
+          alt: image.alt.trim() || values.name,
+          position: index,
+        })),
+        variants: values.variants.map(({ priceOverrideInReais, ...variant }) => ({
           ...variant,
+          size: variant.size.trim(),
+          colorName: variant.colorName.trim(),
           stockQuantity: Number(variant.stockQuantity),
-          priceOverrideInCents: Number.isFinite(variant.priceOverrideInCents)
-            ? Math.round(Number(variant.priceOverrideInCents))
-            : null,
+          priceOverrideInCents:
+            priceOverrideInReais !== null && Number.isFinite(priceOverrideInReais)
+              ? reaisToCents(Number(priceOverrideInReais))
+              : null,
         })),
       };
 
@@ -189,7 +235,7 @@ export function ProductForm({
   // a falha de validação for lá dentro (não nos campos de topo, que já
   // mostram erro inline), isto é o único feedback que o usuário vê.
   function onInvalid() {
-    setSubmitError('Preencha todos os campos obrigatórios, inclusive nas imagens e variantes.');
+    setSubmitError('Preencha todos os campos obrigatórios, inclusive nas fotos e nos tamanhos.');
   }
 
   return (
@@ -335,16 +381,26 @@ export function ProductForm({
           />
         </div>
 
-        <label className="flex items-center gap-2 sm:col-span-2">
-          <input type="checkbox" {...register('isPublished')} />
-          <Text size="sm">Publicado (visível na loja)</Text>
-        </label>
+        <div className="flex flex-col gap-2 sm:col-span-2">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" {...register('isPublished')} />
+            <Text size="sm">Publicado (visível na loja)</Text>
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" {...register('isNewArrival')} />
+            <Text size="sm">Mostrar em &ldquo;Lançamentos&rdquo; na página inicial</Text>
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="checkbox" {...register('isBestSeller')} />
+            <Text size="sm">Mostrar em &ldquo;Mais Vendidos&rdquo; na página inicial</Text>
+          </label>
+        </div>
       </section>
 
       <section>
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-1 flex items-center justify-between">
           <Heading as="h2" size="sm">
-            Imagens
+            Fotos
           </Heading>
           <Button
             type="button"
@@ -360,58 +416,72 @@ export function ProductForm({
               })
             }
           >
-            Adicionar imagem
+            Adicionar foto
           </Button>
         </div>
+        <Text size="xs" tone="muted" className="mb-4">
+          A primeira foto é a capa do produto na loja.
+        </Text>
         <div className="flex flex-col gap-4">
           {imagesArray.fields.map((field, index) => (
             <div
               key={field.id}
-              className="grid grid-cols-1 gap-3 border border-ink/10 p-4 sm:grid-cols-[2fr_1fr_1fr_1fr_auto]"
+              className="flex flex-col gap-3 border border-ink/10 p-4 sm:flex-row"
             >
-              <ImageUploadField
-                id={`images-${index}-url`}
-                label="URL"
-                registration={register(`images.${index}.url`, { required: true })}
-                onUploaded={({ url, width, height }) => {
-                  setValue(`images.${index}.url`, url);
-                  setValue(`images.${index}.width`, width);
-                  setValue(`images.${index}.height`, height);
-                }}
-              />
-              <div>
-                <label className={labelClassName}>Texto alternativo</label>
-                <input
-                  className={inputClassName}
-                  {...register(`images.${index}.alt`, { required: true })}
-                />
+              <div className="flex h-28 w-24 shrink-0 items-center justify-center overflow-hidden border border-ink/10 text-center text-xs text-ink-muted">
+                {watchedImages?.[index]?.url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={watchedImages[index].url}
+                    alt=""
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  'Sem foto'
+                )}
               </div>
-              <div>
-                <label className={labelClassName}>Largura</label>
-                <input
-                  type="number"
-                  className={inputClassName}
-                  {...register(`images.${index}.width`, { valueAsNumber: true, required: true })}
+              <div className="flex min-w-0 flex-1 flex-col gap-3">
+                <ImageUploadField
+                  id={`images-${index}-url`}
+                  label={index === 0 ? 'Foto de capa' : `Foto ${index + 1}`}
+                  registration={register(`images.${index}.url`, { required: true })}
+                  onUploaded={({ url, width, height }) => {
+                    setValue(`images.${index}.url`, url);
+                    setValue(`images.${index}.width`, width);
+                    setValue(`images.${index}.height`, height);
+                  }}
                 />
-              </div>
-              <div>
-                <label className={labelClassName}>Altura</label>
-                <input
-                  type="number"
-                  className={inputClassName}
-                  {...register(`images.${index}.height`, { valueAsNumber: true, required: true })}
-                />
-              </div>
-              <div className="flex items-end">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={imagesArray.fields.length <= 1}
-                  onClick={() => imagesArray.remove(index)}
-                >
-                  Remover
-                </Button>
+                <div>
+                  <label className={labelClassName} htmlFor={`images-${index}-alt`}>
+                    Descrição da foto (opcional)
+                  </label>
+                  <input
+                    id={`images-${index}-alt`}
+                    className={inputClassName}
+                    placeholder="Se vazio, usa o nome do produto"
+                    {...register(`images.${index}.alt`)}
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={index === 0}
+                    onClick={() => imagesArray.move(index, 0)}
+                  >
+                    Usar como capa
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={imagesArray.fields.length <= 1}
+                    onClick={() => imagesArray.remove(index)}
+                  >
+                    Remover
+                  </Button>
+                </div>
               </div>
             </div>
           ))}
@@ -421,7 +491,7 @@ export function ProductForm({
       <section>
         <div className="mb-4 flex items-center justify-between">
           <Heading as="h2" size="sm">
-            Variantes (tamanho / cor / estoque)
+            Tamanhos, cores e estoque
           </Heading>
           <Button
             type="button"
@@ -433,18 +503,19 @@ export function ProductForm({
                 colorName: '',
                 colorHex: '#16160F',
                 stockQuantity: 0,
-                priceOverrideInCents: null,
+                priceOverrideInReais: null,
               })
             }
           >
-            Adicionar variante
+            Adicionar um tamanho
           </Button>
         </div>
+        <SizeGridAdder onAdd={addSizeGrid} />
         <div className="flex flex-col gap-4">
           {variantsArray.fields.map((field, index) => (
             <div
               key={field.id}
-              className="grid grid-cols-1 gap-3 border border-ink/10 p-4 sm:grid-cols-[1fr_1fr_1fr_1fr_auto]"
+              className="grid grid-cols-2 gap-3 border border-ink/10 p-4 sm:grid-cols-[1fr_1fr_80px_1fr_1fr_auto]"
             >
               <div>
                 <label className={labelClassName}>Tamanho</label>
@@ -457,13 +528,16 @@ export function ProductForm({
                 <label className={labelClassName}>Cor</label>
                 <input
                   className={inputClassName}
+                  placeholder="Preto"
                   {...register(`variants.${index}.colorName`, { required: true })}
                 />
               </div>
               <div>
-                <label className={labelClassName}>Hex</label>
+                <label className={labelClassName}>Tom</label>
                 <input
-                  className={inputClassName}
+                  type="color"
+                  aria-label="Tom da cor"
+                  className="h-12 w-full border border-ink/15 bg-transparent p-1"
                   {...register(`variants.${index}.colorHex`, { required: true })}
                 />
               </div>
@@ -478,6 +552,17 @@ export function ProductForm({
                     required: true,
                     min: 0,
                   })}
+                />
+              </div>
+              <div>
+                <label className={labelClassName}>Preço próprio</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min={0}
+                  placeholder="Opcional"
+                  className={inputClassName}
+                  {...register(`variants.${index}.priceOverrideInReais`, { valueAsNumber: true })}
                 />
               </div>
               <div className="flex items-end">
@@ -516,5 +601,109 @@ export function ProductForm({
         </Button>
       </div>
     </form>
+  );
+}
+
+interface SizeGridValues {
+  colorName: string;
+  colorHex: string;
+  from: number;
+  to: number;
+  stock: number;
+}
+
+/** Campos soltos (fora do formulário do produto) só para gerar as linhas. */
+function SizeGridAdder({ onAdd }: { onAdd: (values: SizeGridValues) => void }) {
+  const [colorName, setColorName] = useState('');
+  const [colorHex, setColorHex] = useState('#16160F');
+  const [from, setFrom] = useState('37');
+  const [to, setTo] = useState('44');
+  const [stock, setStock] = useState('1');
+  const [error, setError] = useState<string | null>(null);
+
+  function handleAdd() {
+    const values = {
+      colorName: colorName.trim(),
+      colorHex,
+      from: Number(from),
+      to: Number(to),
+      stock: Math.max(0, Math.floor(Number(stock) || 0)),
+    };
+    if (
+      !values.colorName ||
+      !values.from ||
+      values.to < values.from ||
+      values.to - values.from > 30
+    ) {
+      setError('Informe a cor e um intervalo de tamanhos válido (ex: 37 a 44).');
+      return;
+    }
+    setError(null);
+    onAdd(values);
+  }
+
+  const fields = [
+    { id: 'grid-from', label: 'Do tamanho', value: from, set: setFrom },
+    { id: 'grid-to', label: 'Até', value: to, set: setTo },
+    { id: 'grid-stock', label: 'Estoque de cada', value: stock, set: setStock },
+  ];
+
+  return (
+    <div className="mb-4 bg-ink/5 p-4">
+      <Text size="sm" weight="medium" className="mb-3">
+        Adicionar grade de tamanhos de uma cor
+      </Text>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_80px_1fr_1fr_1fr_auto]">
+        <div>
+          <label className={labelClassName} htmlFor="grid-color">
+            Cor
+          </label>
+          <input
+            id="grid-color"
+            className={inputClassName}
+            placeholder="Preto"
+            value={colorName}
+            onChange={(e) => setColorName(e.target.value)}
+          />
+        </div>
+        <div>
+          <label className={labelClassName} htmlFor="grid-hex">
+            Tom
+          </label>
+          <input
+            id="grid-hex"
+            type="color"
+            className="h-12 w-full border border-ink/15 bg-transparent p-1"
+            value={colorHex}
+            onChange={(e) => setColorHex(e.target.value)}
+          />
+        </div>
+        {fields.map((field) => (
+          <div key={field.id}>
+            <label className={labelClassName} htmlFor={field.id}>
+              {field.label}
+            </label>
+            <input
+              id={field.id}
+              type="number"
+              min={0}
+              className={inputClassName}
+              value={field.value}
+              onChange={(e) => field.set(e.target.value)}
+            />
+          </div>
+        ))}
+        <div className="flex items-end">
+          <Button type="button" variant="secondary" size="sm" onClick={handleAdd}>
+            Gerar
+          </Button>
+        </div>
+      </div>
+      {error && (
+        <Text size="xs" className="mt-2 text-error" role="alert">
+          {error}
+        </Text>
+      )}
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 import { IsISO8601, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsStoreImageUrl } from '../../../../common/validators/store-image-url';
 
 export class CreateCollectionDto {
   @IsString()
@@ -14,6 +15,7 @@ export class CreateCollectionDto {
   @IsOptional()
   @IsString()
   @MaxLength(2000)
+  @IsStoreImageUrl()
   coverImageUrl?: string;
 
   @IsOptional()

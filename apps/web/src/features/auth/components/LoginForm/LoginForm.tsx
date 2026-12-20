@@ -64,7 +64,8 @@ export function LoginForm({
       }
       const next = searchParams.get('next');
       invalidateCurrentUser();
-      router.push(isSafeInternalPath(next) ? next : defaultNext);
+      const fallback = result.isAdmin ? '/admin' : defaultNext;
+      router.push(isSafeInternalPath(next) ? next : fallback);
       router.refresh();
     } finally {
       setIsSubmitting(false);

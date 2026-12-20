@@ -18,6 +18,20 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
+const ADMIN_LINKS = [
+  { href: '/admin', label: 'Painel' },
+  { href: '/admin/produtos', label: 'Produtos' },
+  { href: '/admin/catalogo', label: 'Marcas e categorias' },
+  { href: '/admin/pedidos', label: 'Pedidos' },
+  { href: '/admin/cupons', label: 'Cupons' },
+  { href: '/admin/divulgacao', label: 'Banners e posts' },
+  { href: '/admin/perguntas', label: 'Perguntas' },
+  { href: '/admin/avaliacoes', label: 'Avaliações' },
+  { href: '/admin/newsletter', label: 'Newsletter' },
+  { href: '/admin/clientes', label: 'Clientes' },
+  { href: '/admin/senha', label: 'Minha senha' },
+];
+
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
   if (!user) {
@@ -29,25 +43,22 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <main className="bg-bone-100">
-      <Container className="grid grid-cols-1 gap-10 py-section lg:grid-cols-[200px_1fr]">
-        <nav aria-label="Administração" className="flex flex-col gap-4">
-          <Link href="/admin" className="text-sm text-ink hover:text-olive-600">
-            Painel
-          </Link>
-          <Link href="/admin/produtos" className="text-sm text-ink hover:text-olive-600">
-            Produtos
-          </Link>
-          <Link href="/admin/catalogo" className="text-sm text-ink hover:text-olive-600">
-            Catálogo
-          </Link>
-          <Link href="/admin/divulgacao" className="text-sm text-ink hover:text-olive-600">
-            Divulgação
-          </Link>
-          <Link href="/admin/pedidos" className="text-sm text-ink hover:text-olive-600">
-            Pedidos
-          </Link>
-          <Link href="/admin/clientes" className="text-sm text-ink hover:text-olive-600">
-            Clientes
+      <Container className="grid grid-cols-1 gap-10 py-section lg:grid-cols-[200px_minmax(0,1fr)]">
+        <nav
+          aria-label="Administração"
+          className="flex flex-row flex-wrap gap-x-5 gap-y-3 lg:flex-col lg:gap-4"
+        >
+          {ADMIN_LINKS.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="text-sm text-ink hover:text-olive-600"
+            >
+              {link.label}
+            </Link>
+          ))}
+          <Link href="/" className="text-sm text-ink-muted hover:text-olive-600">
+            Ver a loja
           </Link>
           <LogoutButton className="text-left text-sm text-ink-muted hover:text-error" />
         </nav>

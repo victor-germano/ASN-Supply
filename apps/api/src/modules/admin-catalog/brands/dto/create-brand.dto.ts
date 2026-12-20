@@ -1,4 +1,5 @@
 import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsStoreImageUrl } from '../../../../common/validators/store-image-url';
 
 export class CreateBrandDto {
   @IsString()
@@ -12,5 +13,6 @@ export class CreateBrandDto {
   @IsOptional()
   @IsString()
   @MaxLength(2000)
+  @IsStoreImageUrl()
   logoUrl?: string;
 }

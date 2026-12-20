@@ -202,3 +202,7 @@ npx vercel link --project asn-supply-web && npx vercel deploy --prod
 - Lembretes por SMS desligados: não há processo ligado o tempo todo.
 - O plano gratuito (Hobby) não permite uso comercial.
 - Índice do Algolia vazio ou app novo: `apps/api/scripts/reindex-algolia.ts`.
+
+### Publicação automática (desde 20/12/2026)
+
+Os dois projetos da Vercel estão ligados ao repositório no GitHub: todo push na `main` publica o site e a API.

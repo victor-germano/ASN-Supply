@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { OrderStatus } from '@asn/types';
-import { Badge, Heading, Text } from '@asn/ui';
+import { Badge, Heading, Text, buttonStyles } from '@asn/ui';
 import { getAdminDashboardStats } from '@/services/adminDashboard.service';
 import { formatMoney } from '@/lib/formatMoney';
 
@@ -42,6 +42,15 @@ export default async function AdminPage() {
       <Heading as="h1" size="lg" className="mb-6">
         Painel administrativo
       </Heading>
+
+      <div className="mb-8 flex flex-wrap gap-3">
+        <Link href="/admin/produtos/novo" className={buttonStyles({ size: 'md' })}>
+          Adicionar produto
+        </Link>
+        <Link href="/admin/produtos" className={buttonStyles({ size: 'md', variant: 'secondary' })}>
+          Editar ou excluir produtos
+        </Link>
+      </div>
 
       <div className="mb-10 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <StatCard label="Faturamento" value={formatMoney(stats.revenue)} />
